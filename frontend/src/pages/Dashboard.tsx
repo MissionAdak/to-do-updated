@@ -1,33 +1,37 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
-import { Legend, StatCard, StatusBar, TaskRow } from "../components";
-import type { AiPlan, AiProvider, Task } from "../types";
+import { AISuiteBar, Legend, StatCard, StatusBar, TaskRow, useAISuite } from "../components";
+import type { Task } from "../types";
 
 export default function Dashboard() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [error, setError] = useState("");
-  // "Plan my day" (AI)
-  const [plan, setPlan] = useState<AiPlan | null>(null); const [planBusy, setPlanBusy] = useState(false); const [planErr, setPlanErr] = useState("");
-  const [provider] = useState<AiProvider>("gemini");
-  const makePlan = async () => {
-    setPlanBusy(true); setPlanErr("");
-    try { setPlan(await api.aiPlan(provider)); } catch (e) { setPlan(null); setPlanErr(e instanceof Error ? e.message : "AI request failed."); }
-    finally { setPlanBusy(false); }
-  };
-  useEffect(() => { api.listTasks().then(setTasks).catch((e) => setError(e.message)); }, []);
+  const { refreshVersion } = useAISuite();
+
+  useEffect(() => {
+    setError("");
+    api
+      .listTasks()
+      .then(setTasks)
+      .catch((e) => setError(e instanceof Error ? e.message : "Could not load tasks."));
+  }, [refreshVersion]);
 
   if (error) return <div className="error">{error}</div>;
   if (!tasks) return <p className="muted">Loading your tasks…</p>;
 
   const count = (s: Task["status"]) => tasks.filter((t) => t.status === s).length;
-  const pending = count("pending"), progress = count("in_progress"), done = count("completed");
+  const pending = count("pending");
+  const progress = count("in_progress");
+  const done = count("completed");
   const total = tasks.length;
   const pct = total ? Math.round((done / total) * 100) : 0;
-  const recent = [...tasks].sort((a, b) => b.id - a.id).slice(0, 5); // newest first (ids grow with creation)
+  const recent = [...tasks].sort((a, b) => b.id - a.id).slice(0, 5);
 
   return (
     <>
+      <AISuiteBar />
+
       <div className="stats">
         <StatCard label="Total Tasks" value={total} hint="Tasks in workspace" icon="☷" />
         <StatCard label="Pending" value={pending} hint="Waiting to be started" icon="◷" />
@@ -37,7 +41,12 @@ export default function Dashboard() {
 
       {total > 0 && (
         <section className="panel panel-body" aria-label="Progress">
-          <div className="progress-head"><span className="big">{pct}%</span><span className="muted">{done} of {total} tasks completed</span></div>
+          <div className="progress-head">
+            <span className="big">{pct}%</span>
+            <span className="muted">
+              {done} of {total} tasks completed
+            </span>
+          </div>
           <StatusBar pending={pending} in_progress={progress} completed={done} />
           <Legend pending={pending} in_progress={progress} completed={done} />
         </section>
@@ -45,30 +54,25 @@ export default function Dashboard() {
 
       <section className="panel">
         <div className="panel-header">
-          <div><h2>✨ Plan my day</h2><p>AI suggests what to do first from your open tasks.</p></div>
-          <div className="ai-row">
-            <span className="ai-chip">Gemini</span>
-            <button className="btn btn-primary" onClick={makePlan} disabled={planBusy || total - done === 0}>{planBusy ? "Thinking…" : "Plan my day"}</button>
+          <div>
+            <h2>Recent Tasks</h2>
+            <p>Your latest tasks at a glance.</p>
           </div>
-        </div>
-        {planErr && <div className="error" role="alert">{planErr}</div>}
-        {plan && (
-          <div className="panel-body">
-            <p className="ai-summary">{plan.summary} <span className="ai-chip">{plan.provider === "gemini" ? "Gemini" : "Grok"}</span></p>
-            <ol className="ai-plan">{plan.plan.map((p) => <li key={p.task_id}><strong>{p.title}</strong><span className="muted"> — {p.reason}</span></li>)}</ol>
-          </div>
-        )}
-      </section>
-
-      <section className="panel">
-        <div className="panel-header">
-          <div><h2>Recent Tasks</h2><p>Your latest tasks at a glance.</p></div>
-          <Link className="btn btn-secondary" to="/tasks">View All →</Link>
+          <Link className="btn btn-secondary" to="/tasks">
+            View All →
+          </Link>
         </div>
         {recent.length === 0 ? (
-          <div className="empty"><h3>No tasks yet</h3><Link to="/tasks?new=1">Add your first task</Link></div>
+          <div className="empty">
+            <h3>No tasks yet</h3>
+            <Link to="/tasks?new=1">Add your first task</Link>
+          </div>
         ) : (
-          <div className="task-list">{recent.map((t) => <TaskRow key={t.id} task={t} />)}</div>
+          <div className="task-list">
+            {recent.map((t) => (
+              <TaskRow key={t.id} task={t} />
+            ))}
+          </div>
         )}
       </section>
     </>

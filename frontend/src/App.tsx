@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./auth";
-import { Brand, initial } from "./components";
+import { AISuiteProvider, Brand, initial } from "./components";
 import type { Role } from "./types";
 import Login from "./pages/Login";
 import AdminLogin from "./pages/AdminLogin";
@@ -21,41 +21,63 @@ function pageInfo(path: string): [string, string] {
   return ["Dashboard", "Here is your productivity overview."];
 }
 
-/** Shell + guard: only signed-in accounts with `role` get in; everyone else is sent to the right place. */
 function Protected({ role: required }: { role: Role }) {
   const { loggedIn, role, name, logout } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+
   if (!loggedIn) return <Navigate to={required === "admin" ? "/admin/login" : "/login"} replace />;
   if (role !== required) return <Navigate to={home(role)} replace />;
 
   const admin = required === "admin";
   const [title, sub] = pageInfo(pathname);
   const close = () => setOpen(false);
-  return (
+
+  const shell = (
     <div className="app">
       <aside className={`sidebar ${open ? "open" : ""}`}>
         <Brand />
         <div className="nav-label">{admin ? "ADMIN" : "WORKSPACE"}</div>
         {admin ? (
           <>
-            <NavLink className="nav" to="/admin" end onClick={close}><span className="nav-icon">▦</span>Overview</NavLink>
-            <NavLink className="nav" to="/admin/users" onClick={close}><span className="nav-icon">☷</span>Users</NavLink>
+            <NavLink className="nav" to="/admin" end onClick={close}>
+              <span className="nav-icon">▦</span>Overview
+            </NavLink>
+            <NavLink className="nav" to="/admin/users" onClick={close}>
+              <span className="nav-icon">☷</span>Users
+            </NavLink>
           </>
         ) : (
           <>
-            <NavLink className="nav" to="/" end onClick={close}><span className="nav-icon">▦</span>Dashboard</NavLink>
-            <NavLink className="nav" to="/tasks" end onClick={close}><span className="nav-icon">☷</span>All Tasks</NavLink>
-            <button className="nav" onClick={() => { close(); navigate("/tasks?new=1"); }}><span className="nav-icon">＋</span>Add a Task</button>
+            <NavLink className="nav" to="/" end onClick={close}>
+              <span className="nav-icon">▦</span>Dashboard
+            </NavLink>
+            <NavLink className="nav" to="/tasks" end onClick={close}>
+              <span className="nav-icon">☷</span>All Tasks
+            </NavLink>
+            <button
+              className="nav"
+              onClick={() => {
+                close();
+                navigate("/tasks?new=1");
+              }}
+            >
+              <span className="nav-icon">＋</span>Add a Task
+            </button>
           </>
         )}
         <div className="sidebar-bottom">
           <div className="nav-label">ACCOUNT</div>
-          <button className="nav" onClick={logout}><span className="nav-icon">↪</span>Log Out</button>
+          <button className="nav" onClick={logout}>
+            <span className="nav-icon">↪</span>Log Out
+          </button>
           <div className="profile">
             <div className="avatar">{initial(name)}</div>
-            <div><strong>{name || "User"}</strong><small>{admin ? "Administrator" : "Member"}</small></div>
+            <div>
+              <strong>{name || "User"}</strong>
+              <small>{admin ? "Administrator" : "Member"}</small>
+            </div>
           </div>
         </div>
       </aside>
@@ -65,18 +87,33 @@ function Protected({ role: required }: { role: Role }) {
         <header className="topbar">
           <div>
             <div className="eyebrow">{admin ? "ADMIN PORTAL" : "YOUR WORKSPACE"}</div>
-            <h1>{title}{admin && <span className="role-pill">Admin</span>}</h1>
+            <h1>
+              {title}
+              {admin && <span className="role-pill">Admin</span>}
+            </h1>
             <p className="welcome">{sub}</p>
           </div>
           <div className="top-actions">
-            <button className="btn btn-secondary mobile-menu" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
-            {!admin && <button className="btn btn-primary" onClick={() => navigate("/tasks?new=1")}>＋ New Task</button>}
+            <button
+              className="btn btn-secondary mobile-menu"
+              onClick={() => setOpen(!open)}
+              aria-label="Menu"
+            >
+              ☰
+            </button>
+            {!admin && (
+              <button className="btn btn-primary" onClick={() => navigate("/tasks?new=1")}>
+                ＋ New Task
+              </button>
+            )}
           </div>
         </header>
         <Outlet />
       </main>
     </div>
   );
+
+  return admin ? shell : <AISuiteProvider>{shell}</AISuiteProvider>;
 }
 
 export default function App() {
@@ -84,7 +121,10 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={loggedIn ? <Navigate to={home(role)} replace /> : <Login />} />
-      <Route path="/admin/login" element={loggedIn ? <Navigate to={home(role)} replace /> : <AdminLogin />} />
+      <Route
+        path="/admin/login"
+        element={loggedIn ? <Navigate to={home(role)} replace /> : <AdminLogin />}
+      />
 
       <Route element={<Protected role="user" />}>
         <Route path="/" element={<Dashboard />} />
