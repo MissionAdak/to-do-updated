@@ -27,7 +27,9 @@ from app.models import Task, TaskStatus, User
 from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+if not os.getenv("GEMINI_API_KEY") and not os.getenv("XAI_API_KEY"):
+    load_dotenv()
 
 router = APIRouter(prefix="/api/ai", tags=["AI"])
 

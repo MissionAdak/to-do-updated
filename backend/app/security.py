@@ -7,6 +7,8 @@ import jwt
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+if not os.getenv("JWT_SECRET_KEY"):
+    load_dotenv()
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 ALGORITHM = "HS256"

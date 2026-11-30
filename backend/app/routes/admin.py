@@ -1,4 +1,6 @@
 
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select, func, case
 from sqlalchemy.orm import Session
@@ -109,7 +111,7 @@ def get_user_by_id(
 @router.get("/users/{user_id}/tasks", response_model=list[TaskResponse])
 def get_user_tasks(
     user_id: int,
-    status: TaskStatus = None,
+    status: Optional[TaskStatus] = None,
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin)
 ):
